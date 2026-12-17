@@ -17,9 +17,9 @@ class NimbaSmsClient
     private string $baseUrl;
     private string $token;
 
-    public function __construct(string $baseUrl, string $token, int $timeout = 30)
+    public function __construct(string $baseUrl, string $token, int $timeout = 30, ?Client $client = null)
     {
-        $this->client = new Client(['timeout' => $timeout]);
+        $this->client = $client ?? new Client(['timeout' => $timeout]);
         $this->baseUrl = $baseUrl;
         $this->token = $token;
     }
@@ -73,12 +73,13 @@ class NimbaSmsClient
 
     private function handleError(RequestException $e): void
     {
-        $statusCode = $e->getResponse() ? $e->getResponse()->getStatusCode() : 0;
-        $body = '';
+        // Guzzle 8 only exposes a response on the exceptions that received one.
+        $response = method_exists($e, 'getResponse') ? $e->getResponse() : null;
+        $statusCode = $response?->getStatusCode() ?? 0;
         $decodedBody = [];
 
-        if ($e->getResponse()) {
-            $responseBody = $e->getResponse()->getBody();
+        if ($response) {
+            $responseBody = $response->getBody();
             if ($responseBody->isSeekable()) {
                 $responseBody->rewind();
             }
